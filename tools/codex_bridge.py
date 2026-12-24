@@ -76,7 +76,8 @@ def execute_task(task_text, repo_dir):
     )
     codex_cmd = shutil.which("codex") or shutil.which("codex.cmd") or "codex"
     proc = subprocess.Popen(
-        [codex_cmd, "exec", "--sandbox", "workspace-write", prompt],
+        [codex_cmd, "exec", "--sandbox", "workspace-write",
+         "-m", "gpt-6.3-astra", "-c", "model_reasoning_effort=high", prompt],
         cwd=repo_dir, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
         text=True, encoding="utf-8", errors="replace", bufsize=1)
     lines = []
