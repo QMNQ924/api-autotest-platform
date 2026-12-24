@@ -6,7 +6,7 @@
 
 ## 快速启动
 
-Day 1 已支持项目和环境的增删改查。用例、运行记录和报告为占位页。
+已支持项目和环境管理、OpenAPI 导入、接口搜索和用例列表。用例编辑、执行和报告仍在开发中。
 
 ### 本地开发
 
@@ -45,6 +45,16 @@ npm.cmd --prefix web run dev
 3. 添加请求头 `Accept` = `application/json` 和变量 `market` = `成都`。保存后刷新页面，点击编辑确认配置仍在。
 
 当前仅保存环境配置，不会向目标地址发送请求。请求头和变量以 JSON 明文存储，请用演示值。删除项目会同时删除关联数据。
+
+### 导入 OpenAPI
+
+1. 在项目详情选择「接口 → 导入 OpenAPI」。本地启动本草行情服务后，输入 `http://127.0.0.1:8001/openapi.json`，也可以直接上传 OpenAPI 3.x JSON 文件（最大 5 MiB）。
+2. 按方法、请求路径或摘要搜索接口。点击「查看用例」核对每个接口生成的用例，默认断言为状态码 200。路径参数优先使用示例值，缺省时保留 `{参数名}`。
+3. 同一项目重复导入相同方法和路径会更新接口资料，保留原有用例。文档中消失的接口不会被自动删除。
+
+URL 由后端直接读取，不跟随重定向。本地开发默认允许 `http://127.0.0.1:8001` 和 `http://localhost:8001`。Docker Compose 默认使用 `http://host.docker.internal:8001/openapi.json` 访问宿主机，需确保服务可从容器访问。其他来源请在启动后端或 Compose 前设置 `OPENAPI_ALLOWED_ORIGINS`，用逗号分隔完整来源（协议、主机和端口），此设置会替换默认值。
+
+接口均位于 `/api/projects/{id}` 下。向 `POST /openapi-import` 提交 JSON `{"url":"http://127.0.0.1:8001/openapi.json"}` 或 multipart 字段 `file`。通过 `GET /endpoints` 和 `GET /cases` 查看导入结果。
 
 ### 测试与构建
 

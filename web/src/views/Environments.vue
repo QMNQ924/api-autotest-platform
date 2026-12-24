@@ -8,6 +8,7 @@ import { Plus } from '@element-plus/icons-vue'
 import { api, type Environment, type Project } from '../api/client'
 import { confirmDelete, showError } from '../components/actions'
 import PairEditor from '../components/PairEditor.vue'
+import ProjectTabs from '../components/ProjectTabs.vue'
 import { toRecord, toRows, type Pair } from '../components/pairs'
 
 const id = Number(useRoute().params.id)
@@ -88,6 +89,7 @@ function remove(env: Environment) {
       </div>
       <ElButton type="primary" :icon="Plus" @click="open()">新建环境</ElButton>
     </div>
+    <ProjectTabs :id="id" />
     <div class="panel">
       <div class="toolbar"><h2>环境管理 <span class="count">{{ items.length }}</span></h2></div>
       <ElEmpty v-if="!items.length" description="暂无环境，请新建环境" />
