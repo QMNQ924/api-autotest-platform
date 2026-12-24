@@ -35,8 +35,35 @@ export interface TestCase {
   name: string
   method: string
   path: string
-  assertions: { type: string, expected: unknown }[]
+  assertions: Assertion[]
   enabled: boolean
+}
+
+export interface Assertion {
+  type: 'status_code' | 'json_equals' | 'json_contains' | 'duration_lt'
+  path?: string
+  expected: unknown
+}
+
+export interface CaseInput extends Omit<TestCase, 'id' | 'enabled'> {
+  headers: Record<string, string>
+  query: Record<string, string>
+  body: unknown
+}
+
+export interface CaseDetail extends CaseInput {
+  id: number
+  project_id: number
+}
+
+export interface RunResult {
+  run_id: number
+  status: 'passed' | 'failed'
+  duration_ms: number
+  status_code: number | null
+  error: string | null
+  assertion_results: (Assertion & { actual: unknown, passed: boolean, error?: string })[]
+  response_snapshot: { body: string, truncated: boolean } | null
 }
 
 export interface ImportResult {
@@ -45,7 +72,7 @@ export interface ImportResult {
   cases_created: number
 }
 
-export async function request<T>(path: string, method = 'GET', data?: unknown): Promise<T> {
+export async function request<T>(path: string, method = 'GET', data?: unknown, timeoutMs = 15000): Promise<T> {
   let response: Response
   const multipart = data instanceof FormData
   try {
@@ -53,7 +80,7 @@ export async function request<T>(path: string, method = 'GET', data?: unknown): 
       method,
       headers: data === undefined || multipart ? {} : { 'Content-Type': 'application/json' },
       body: multipart ? data : JSON.stringify(data),
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(timeoutMs),
     })
   } catch {
     throw new Error('无法连接 API 服务，请检查网络后重试')
@@ -71,6 +98,10 @@ export const api = {
   projects: () => request<Project[]>('/projects'),
   endpoints: (id: number) => request<Endpoint[]>(`/projects/${id}/endpoints`),
   cases: (id: number) => request<TestCase[]>(`/projects/${id}/cases`),
+  getCase: (id: number) => request<CaseDetail>(`/cases/${id}`),
+  updateCase: (id: number, data: CaseInput) => request<CaseDetail>(`/cases/${id}`, 'PUT', data),
+  runCase: (id: number, environment_id: number, timeout: number) =>
+    request<RunResult>(`/cases/${id}/run`, 'POST', { environment_id, timeout }, Math.ceil(timeout * 1000) + 5000),
   importOpenAPI(id: number, source: string | File) {
     const path = `/projects/${id}/openapi-import`
     if (typeof source === 'string') return request<ImportResult>(path, 'POST', { url: source })

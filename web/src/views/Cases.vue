@@ -55,13 +55,14 @@ function statusCode(item: TestCase) {
       <ElEmpty v-if="!items.length" description="暂无用例，请先在接口页导入 OpenAPI 文档" />
       <div v-else class="table-wrap">
         <table class="requests">
-          <thead><tr><th>方法</th><th>请求路径</th><th>用例名称</th><th>预期状态码</th></tr></thead>
+          <thead><tr><th>方法</th><th>请求路径</th><th>用例名称</th><th>预期状态码</th><th>操作</th></tr></thead>
           <tbody>
             <tr v-for="item in items" :key="item.id">
               <td><span class="tag method" :class="item.method">{{ item.method }}</span></td>
               <td><code>{{ item.path }}</code></td>
               <td>{{ item.name }}</td>
               <td data-label="预期状态码">{{ statusCode(item) }}</td>
+              <td class="actions"><RouterLink :to="'/cases/' + item.id">编辑与运行</RouterLink></td>
             </tr>
           </tbody>
         </table>
