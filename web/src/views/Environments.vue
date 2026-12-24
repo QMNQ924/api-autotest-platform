@@ -8,6 +8,7 @@ import { Plus } from '@element-plus/icons-vue'
 import { api, type Environment, type Project } from '../api/client'
 import { confirmDelete, showError } from '../components/actions'
 import PairEditor from '../components/PairEditor.vue'
+import BatchRun from '../components/BatchRun.vue'
 import ProjectTabs from '../components/ProjectTabs.vue'
 import { toRecord, toRows, type Pair } from '../components/pairs'
 
@@ -87,7 +88,10 @@ function remove(env: Environment) {
         <h1>{{ project.name }}</h1>
         <p v-if="project.description">{{ project.description }}</p>
       </div>
-      <ElButton type="primary" :icon="Plus" @click="open()">新建环境</ElButton>
+      <div class="controls">
+        <ElButton :icon="Plus" @click="open()">新建环境</ElButton>
+        <BatchRun :id="id" />
+      </div>
     </div>
     <ProjectTabs :id="id" />
     <div class="panel">
@@ -131,3 +135,8 @@ function remove(env: Environment) {
     </ElForm>
   </ElDialog>
 </template>
+
+<style scoped>
+.controls { display: flex; gap: 10px; }
+@media (max-width: 640px) { .title-line { flex-wrap: wrap; } }
+</style>

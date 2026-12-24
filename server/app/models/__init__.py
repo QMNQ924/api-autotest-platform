@@ -80,7 +80,7 @@ class Run(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     project_id: Mapped[int] = mapped_column(ForeignKey("project.id", ondelete="CASCADE"), index=True)
     environment_id: Mapped[int | None] = mapped_column(ForeignKey("environment.id", ondelete="SET NULL"))
-    trigger: Mapped[str] = mapped_column(Enum("manual", "schedule", "ci", name="run_trigger"))
+    trigger: Mapped[str] = mapped_column(Enum("manual", "schedule", "ci", "batch", name="run_trigger"))
     status: Mapped[str] = mapped_column(String(32))
     total: Mapped[int] = mapped_column(default=0)
     passed: Mapped[int] = mapped_column(default=0)
