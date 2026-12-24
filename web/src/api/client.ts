@@ -70,13 +70,27 @@ export interface RunSummary {
   id: number
   project_id: number
   environment_id: number | null
-  trigger: 'manual' | 'batch' | 'schedule' | 'ci'
+  trigger: 'manual' | 'batch' | 'scheduled' | 'ci'
   started_at: string | null
   total: number
   passed: number
   failed: number
   pass_rate: number
   duration_ms: number | null
+}
+
+export interface ScheduleInput {
+  enabled: boolean
+  frequency: 'daily' | 'hourly'
+  hour: number
+  minute: number
+  environment_id: number
+}
+
+export interface Schedule extends Omit<ScheduleInput, 'environment_id'> {
+  environment_id: number | null
+  next_run_at: string | null
+  last_run: RunSummary | null
 }
 
 export interface RunReport extends RunSummary {
@@ -118,6 +132,9 @@ export async function request<T>(path: string, method = 'GET', data?: unknown, t
 export const api = {
   health: () => request<{ status: string }>('/health'),
   projects: () => request<Project[]>('/projects'),
+  schedule: (id: number) => request<Schedule>(`/projects/${id}/schedule`),
+  saveSchedule: (id: number, data: ScheduleInput) =>
+    request<Schedule>(`/projects/${id}/schedule`, 'PUT', data),
   runs: (id: number) => request<RunSummary[]>(`/projects/${id}/runs`),
   report: (id: number, runId: number) => request<RunReport>(`/projects/${id}/runs/${runId}`),
   batch: (id: number, environment_id: number, concurrency: number) =>

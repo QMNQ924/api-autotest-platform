@@ -1,4 +1,4 @@
-export const triggers = { manual: '单条', batch: '批量', schedule: '定时', ci: 'CI' }
+export const triggers = { manual: '单条', batch: '批量', scheduled: '定时', ci: 'CI' }
 
 export const assertionLabels = {
   status_code: '状态码等于', json_equals: 'JSONPath 等于',

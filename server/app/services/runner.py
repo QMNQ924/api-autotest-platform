@@ -8,6 +8,7 @@ from time import perf_counter
 import httpx
 from jsonpath_ng import parse
 from jsonpath_ng.exceptions import JSONPathError
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Environment, Run, RunResult, TestCase
@@ -150,14 +151,20 @@ def run_case(db: Session, case: TestCase, env: Environment, timeout: float) -> R
     return result
 
 
+def enabled_cases(db: Session, project_id: int) -> list[TestCase]:
+    return list(db.scalars(select(TestCase).where(
+        TestCase.project_id == project_id, TestCase.enabled.is_(True),
+    ).order_by(TestCase.sort_order, TestCase.id)))
+
+
 def run_batch(db: Session, cases: list[TestCase], env: Environment, timeout: float,
-              concurrency: int) -> Run:
+              concurrency: int, *, trigger: str = "batch") -> Run:
     # Detach the loaded inputs and release the connection before waiting on HTTP.
     db.expunge(env)
     for case in cases:
         db.expunge(case)
     db.rollback()
-    run = Run(project_id=env.project_id, environment_id=env.id, trigger="batch",
+    run = Run(project_id=env.project_id, environment_id=env.id, trigger=trigger,
               started_at=datetime.now(timezone.utc).replace(tzinfo=None))
     with ThreadPoolExecutor(max_workers=concurrency) as pool:
         results = list(pool.map(partial(execute_case, env=env, timeout=timeout), cases))

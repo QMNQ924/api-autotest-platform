@@ -22,7 +22,8 @@ def environment(client, project):
 def test_health_and_migration(client):
     assert client.get("/api/health").json() == {"data": {"status": "ok"}, "message": "ok"}
     assert set(inspect(database.engine).get_table_names()) == {
-        "alembic_version", "project", "environment", "test_case", "run", "run_result", "api_endpoint"
+        "alembic_version", "project", "environment", "test_case", "run", "run_result",
+        "api_endpoint", "schedule",
     }
 
 

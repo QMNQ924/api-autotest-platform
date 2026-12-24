@@ -37,6 +37,17 @@ class Environment(Base):
     variables: Mapped[dict] = mapped_column(JSON, default=dict)
 
 
+class Schedule(Base):
+    __tablename__ = "schedule"
+
+    project_id: Mapped[int] = mapped_column(ForeignKey("project.id", ondelete="CASCADE"), primary_key=True)
+    environment_id: Mapped[int] = mapped_column(ForeignKey("environment.id", ondelete="CASCADE"))
+    frequency: Mapped[str] = mapped_column(String(10))
+    hour: Mapped[int]
+    minute: Mapped[int]
+    next_run_at: Mapped[datetime | None] = mapped_column(index=True)
+
+
 class TestCase(Base):
     __tablename__ = "test_case"
 
@@ -80,7 +91,10 @@ class Run(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     project_id: Mapped[int] = mapped_column(ForeignKey("project.id", ondelete="CASCADE"), index=True)
     environment_id: Mapped[int | None] = mapped_column(ForeignKey("environment.id", ondelete="SET NULL"))
-    trigger: Mapped[str] = mapped_column(Enum("manual", "schedule", "ci", "batch", name="run_trigger"))
+    # SQLite has no length constraint. Keep its existing column and dependent results intact.
+    trigger: Mapped[str] = mapped_column(
+        Enum("manual", "scheduled", "ci", "batch", name="run_trigger").with_variant(String(), "sqlite")
+    )
     status: Mapped[str] = mapped_column(String(32))
     total: Mapped[int] = mapped_column(default=0)
     passed: Mapped[int] = mapped_column(default=0)

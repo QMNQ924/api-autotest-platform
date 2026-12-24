@@ -9,10 +9,10 @@ from sqlalchemy.orm import Session
 
 from app.api.cases import ResultView, RunInput
 from app.core.database import get_db
-from app.models import Run, RunResult, TestCase
+from app.models import Run, RunResult
 from app.schemas.resources import Response
 from app.services.resources import environment_by_id, project_by_id
-from app.services.runner import run_batch
+from app.services.runner import enabled_cases, run_batch
 
 router = APIRouter(prefix="/projects/{project_id}/runs")
 DB = Annotated[Session, Depends(get_db)]
@@ -83,12 +83,10 @@ def execute_batch(project_id: int, payload: BatchInput, db: DB) -> Response[Repo
     env = environment_by_id(db, payload.environment_id)
     if env.project_id != project_id:
         raise HTTPException(404, "当前项目中不存在该环境")
-    cases = db.scalars(select(TestCase).where(
-        TestCase.project_id == project_id, TestCase.enabled.is_(True),
-    ).order_by(TestCase.sort_order, TestCase.id)).all()
+    cases = enabled_cases(db, project_id)
     if not cases:
         raise HTTPException(422, "没有可运行的用例，请先导入接口")
-    run = run_batch(db, list(cases), env, payload.timeout, payload.concurrency)
+    run = run_batch(db, cases, env, payload.timeout, payload.concurrency)
     return Response(data=report(db, run))
 
 
