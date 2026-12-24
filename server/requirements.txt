@@ -4,3 +4,5 @@ SQLAlchemy>=2.0,<2.1
 alembic>=1.14,<2
 pydantic>=2.10,<3
 PyMySQL[rsa]>=1.1,<2
+httpx>=0.28,<1
+python-multipart>=0.0.20,<1

@@ -3,6 +3,7 @@ services:
     build: ./server
     environment:
       DATABASE_URL: "${DATABASE_URL:-sqlite:////data/platform.db}"
+      OPENAPI_ALLOWED_ORIGINS: "${OPENAPI_ALLOWED_ORIGINS:-http://host.docker.internal:8001}"
     volumes:
       - platform-data:/data
     ports:

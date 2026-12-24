@@ -94,6 +94,7 @@ function remove(project: Project) {
             </td>
             <td class="date" data-label="创建时间">{{ dateFormat.format(new Date(item.created_at)) }}</td>
             <td class="actions">
+              <RouterLink :to="`/projects/${item.id}/endpoints`">接口</RouterLink>
               <RouterLink :to="`/projects/${item.id}`">环境管理</RouterLink>
               <button @click="open(item)">编辑</button>
               <button class="danger" @click="remove(item)">删除</button>

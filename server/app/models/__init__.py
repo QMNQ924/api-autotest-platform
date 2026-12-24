@@ -53,6 +53,27 @@ class TestCase(Base):
     enabled: Mapped[bool] = mapped_column(default=True)
 
 
+class ApiEndpoint(Base):
+    __tablename__ = "api_endpoint"
+    # Keep the composite index within MySQL's utf8mb4 key length limit.
+    __table_args__ = (UniqueConstraint("project_id", "method", "path_hash"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("project.id", ondelete="CASCADE"))
+    method: Mapped[str] = mapped_column(String(16))
+    path: Mapped[str] = mapped_column(String(2048))
+    path_hash: Mapped[str] = mapped_column(String(64))
+    summary: Mapped[str] = mapped_column(Text)
+    operation_id: Mapped[str] = mapped_column(Text)
+    parameters: Mapped[list] = mapped_column(JSON)
+    request_body: Mapped[dict | None] = mapped_column(JSON)
+    source: Mapped[str] = mapped_column(String(16))
+    default_case_id: Mapped[int | None] = mapped_column(
+        ForeignKey("test_case.id", ondelete="SET NULL"), unique=True
+    )
+    default_case: Mapped[TestCase | None] = relationship()
+
+
 class Run(Base):
     __tablename__ = "run"
 
