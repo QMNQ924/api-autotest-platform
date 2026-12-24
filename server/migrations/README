@@ -1,0 +1,1 @@
+在 server 目录执行 alembic upgrade head。修改模型后用 alembic revision --autogenerate -m "说明" 生成迁移，检查 upgrade 和 downgrade。
