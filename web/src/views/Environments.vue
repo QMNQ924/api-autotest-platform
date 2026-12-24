@@ -9,6 +9,7 @@ import { api, type Environment, type Project } from '../api/client'
 import { confirmDelete, showError } from '../components/actions'
 import PairEditor from '../components/PairEditor.vue'
 import BatchRun from '../components/BatchRun.vue'
+import SchedulePanel from '../components/SchedulePanel.vue'
 import ProjectTabs from '../components/ProjectTabs.vue'
 import { toRecord, toRows, type Pair } from '../components/pairs'
 
@@ -94,6 +95,7 @@ function remove(env: Environment) {
       </div>
     </div>
     <ProjectTabs :id="id" />
+    <SchedulePanel :id="id" :environments="items" />
     <div class="panel">
       <div class="toolbar"><h2>环境管理 <span class="count">{{ items.length }}</span></h2></div>
       <ElEmpty v-if="!items.length" description="暂无环境，请新建环境" />

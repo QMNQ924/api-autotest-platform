@@ -6,7 +6,7 @@
 
 ## 快速启动
 
-已支持项目和环境管理、OpenAPI 导入、接口搜索、用例编辑、单条与批量运行、历史报告。
+已支持项目和环境管理、OpenAPI 导入、接口搜索、用例编辑、单条与批量运行、定时回归和历史报告。
 
 ### 本地开发
 
@@ -71,6 +71,41 @@ URL 由后端直接读取，不跟随重定向。本地开发默认允许 `http:
 向 `POST /api/projects/{id}/runs` 提交 `{"environment_id":1,"concurrency":5,"timeout":10}`，并发数默认 5，可选 1 至 20，超时按单条请求设置。运行完成后返回报告。`GET /api/projects/{id}/runs` 返回历史列表，追加 `/{run_id}` 可查看该次报告。单条运行沿用 `manual`，批量为 `batch`。
 
 通过率按通过数占总数的百分比计算。平均耗时和 P95 包括失败用例，P95 取耗时升序的第 ⌈0.95 × 样本数⌉ 项。总耗时为整次运行的起止时间差。趋势图展示最近 20 次批量运行。
+
+### 定时回归
+
+升级前停止旧后端，在 `server` 目录用相同的 `DATABASE_URL` 执行 `.\.venv\Scripts\alembic.exe upgrade head`，然后重启后端。迁移新增 `schedule` 表，将旧触发值 `schedule` 转为 `scheduled`，保留历史报告。回滚到 `c891d65ef002` 会删除定时配置。
+
+在项目的「环境管理」页勾选「启用定时」，选择目标环境和每天的时分或每小时的分钟，点击「保存配置」。所有配置时间均为北京时间（UTC+8）。点击「刷新」读取下次运行时间和最近一次定时报告。关闭开关并保存即可暂停，删除目标环境会移除相应配置。
+
+每个项目一份配置，可通过 `GET /api/projects/{id}/schedule` 读取。用 `PUT` 提交 `{"enabled":true,"environment_id":1,"frequency":"daily","hour":9,"minute":30}`，每小时运行使用 `hourly`。API 时间戳为 UTC。
+
+使用单个后端进程。进程内调度器每 5 秒检查一次，同一项目的定时任务串行运行。服务重启后会读取已保存的计划，多个错过的时间点合并补跑一次。任务启动时即推进下次时间，中途异常退出的批次不会自动重试。定时与手动批量使用相同的已启用用例，默认并发 5、单请求超时 10 秒。启用前请确认目标环境允许这些操作。
+
+![定时回归配置](docs/screenshots/day5-schedule.png)
+
+### 一键导入本草行情
+
+启动本草行情 API，确认站点提供 `/openapi.json`。在本项目完成迁移后，从仓库根目录执行以下命令。默认站点是本机 `http://127.0.0.1:8001`，种子脚本和后端需连接同一数据库。
+
+```powershell
+cd server
+.\.venv\Scripts\python.exe -m app.seed_demo
+```
+
+使用线上站点时，在运行种子脚本和启动后端的终端先设置以下变量。将示例地址换为实际站点根地址，不含 `/api/v1` 或末尾斜线。已有其他允许来源时用逗号追加。
+
+```powershell
+$env:HERB_BASE_URL = "https://herb.example.org"
+$env:OPENAPI_ALLOWED_ORIGINS = $env:HERB_BASE_URL
+$env:RUN_ALLOWED_ORIGINS = $env:HERB_BASE_URL
+```
+
+脚本创建「本草行情」及「演示」环境，同名项目已存在时停止导入，不覆盖已有数据。打开项目后点击「批量运行」。脚本按党参、安国药市、甘肃、中条的样例填写路径和查询参数，`herb_id`、`series_id`、`origin_id`、`specification_id` 均为 `1`。若部署使用不同编号，请先在用例中调整。
+
+本机真实服务验收共导入 29 条用例，17 条公开 GET 全部通过（HTTP 200）。另有 11 条写操作和 1 条需登录的读取操作默认禁用，名称标明跳过原因，不计入通过率。工作台用例只带空的 `{{demo_session}}` 占位，公开接口不发送 Cookie。未识别的路径也默认禁用。单条「保存并运行」仍会发送真实请求，请勿在正式环境试跑写操作。
+
+![本草行情批量报告](docs/screenshots/day5-report.png)
 
 ### 测试与构建
 

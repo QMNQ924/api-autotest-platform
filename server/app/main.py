@@ -7,13 +7,16 @@ from app.api.cases import router as cases_router
 from app.api.endpoints import router as endpoints_router
 from app.api.resources import router
 from app.api.runs import router as runs_router
+from app.api.schedule import router as schedule_router
 from app.schemas.resources import Response
+from app.services.scheduler import lifespan
 
-app = FastAPI(title="接口自动化测试平台")
+app = FastAPI(title="接口自动化测试平台", lifespan=lifespan)
 app.include_router(router, prefix="/api")
 app.include_router(endpoints_router, prefix="/api")
 app.include_router(cases_router, prefix="/api")
 app.include_router(runs_router, prefix="/api")
+app.include_router(schedule_router, prefix="/api")
 
 
 @app.get("/api/health")

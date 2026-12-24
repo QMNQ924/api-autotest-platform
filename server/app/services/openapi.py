@@ -142,7 +142,7 @@ def default_case(endpoint: ApiEndpoint) -> TestCase:
     )
 
 
-def import_endpoints(db: Session, project_id: int, raw: bytes, source: str) -> dict:
+def stage_endpoints(db: Session, project_id: int, raw: bytes, source: str) -> dict:
     operations = parse(raw)
     existing = {
         (item.method, item.path): item
@@ -163,9 +163,14 @@ def import_endpoints(db: Session, project_id: int, raw: bytes, source: str) -> d
         if endpoint.default_case_id is None:
             endpoint.default_case = default_case(endpoint)
             cases_created += 1
+    return {"created": created, "updated": len(operations) - created, "cases_created": cases_created}
+
+
+def import_endpoints(db: Session, project_id: int, raw: bytes, source: str) -> dict:
     try:
+        result = stage_endpoints(db, project_id, raw, source)
         db.commit()
     except IntegrityError as exc:
         db.rollback()
         raise HTTPException(409, "项目或接口已发生变化，请刷新后重试") from exc
-    return {"created": created, "updated": len(operations) - created, "cases_created": cases_created}
+    return result
