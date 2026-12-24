@@ -75,12 +75,22 @@ def execute_task(task_text, repo_dir):
         f"任务：\n{task_text}"
     )
     codex_cmd = shutil.which("codex") or shutil.which("codex.cmd") or "codex"
-    r = run([codex_cmd, "exec", "--sandbox", "workspace-write", prompt],
-            cwd=repo_dir, timeout=3600)
-    out = (r.stdout or "").strip()
-    err = (r.stderr or "").strip()
-    if r.returncode != 0:
-        return f"Codex 执行失败（退出码 {r.returncode}）。\n\n{err[-1500:]}\n\n{out[-1500:]}"
+    proc = subprocess.Popen(
+        [codex_cmd, "exec", "--sandbox", "workspace-write", prompt],
+        cwd=repo_dir, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        text=True, encoding="utf-8", errors="replace", bufsize=1)
+    lines = []
+    try:
+        for line in proc.stdout:
+            print(line, end="", flush=True)
+            lines.append(line)
+        proc.wait(timeout=3600)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        raise
+    out = "".join(lines).strip()
+    if proc.returncode != 0:
+        return f"Codex 执行失败（退出码 {proc.returncode}）。\n\n{out[-3000:]}"
     return out[-6000:] if out else "（Codex 无输出）"
 
 
