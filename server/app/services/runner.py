@@ -1,6 +1,8 @@
 import os
 import re
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from functools import partial
 from time import perf_counter
 
 import httpx
@@ -98,11 +100,9 @@ def evaluate(rules: list[dict], response: httpx.Response, duration: int) -> list
     return results
 
 
-def run_case(db: Session, case: TestCase, env: Environment, timeout: float) -> RunResult:
-    run = Run(project_id=case.project_id, environment_id=env.id, trigger="manual",
-              total=1, started_at=datetime.now(timezone.utc).replace(tzinfo=None))
+def execute_case(case: TestCase, env: Environment, timeout: float) -> RunResult:
     result = RunResult(case_id=case.id, assertion_results=[],
-                       request_snapshot={"method": case.method, "path": case.path})
+                       request_snapshot={"method": case.method, "path": case.path, "name": case.name})
     start = perf_counter()
     try:
         response = send(case, env, timeout)
@@ -124,12 +124,42 @@ def run_case(db: Session, case: TestCase, env: Environment, timeout: float) -> R
         }
         result.assertion_results = evaluate(case.assertions, response, result.duration_ms)
     passed = not result.error and all(item["passed"] for item in result.assertion_results)
-    run.status = result.status = "passed" if passed else "failed"
-    run.passed, run.failed = int(passed), int(not passed)
+    result.status = "passed" if passed else "failed"
+    return result
+
+
+def save_run(db: Session, run: Run, results: list[RunResult]) -> None:
+    run.total = len(results)
+    run.passed = sum(result.status == "passed" for result in results)
+    run.failed = run.total - run.passed
+    run.status = "failed" if run.failed else "passed"
     run.finished_at = datetime.now(timezone.utc).replace(tzinfo=None)
     db.add(run)
     db.flush()
-    result.run_id = run.id
-    db.add(result)
+    for result in results:
+        result.run_id = run.id
+    db.add_all(results)
     db.commit()
+
+
+def run_case(db: Session, case: TestCase, env: Environment, timeout: float) -> RunResult:
+    run = Run(project_id=case.project_id, environment_id=env.id, trigger="manual",
+              started_at=datetime.now(timezone.utc).replace(tzinfo=None))
+    result = execute_case(case, env, timeout)
+    save_run(db, run, [result])
     return result
+
+
+def run_batch(db: Session, cases: list[TestCase], env: Environment, timeout: float,
+              concurrency: int) -> Run:
+    # Detach the loaded inputs and release the connection before waiting on HTTP.
+    db.expunge(env)
+    for case in cases:
+        db.expunge(case)
+    db.rollback()
+    run = Run(project_id=env.project_id, environment_id=env.id, trigger="batch",
+              started_at=datetime.now(timezone.utc).replace(tzinfo=None))
+    with ThreadPoolExecutor(max_workers=concurrency) as pool:
+        results = list(pool.map(partial(execute_case, env=env, timeout=timeout), cases))
+    save_run(db, run, results)
+    return run

@@ -7,6 +7,7 @@ defineProps<{ id: number }>()
     <RouterLink :to="'/projects/' + id">环境</RouterLink>
     <RouterLink :to="'/projects/' + id + '/endpoints'">接口</RouterLink>
     <RouterLink :to="'/projects/' + id + '/cases'">用例</RouterLink>
+    <RouterLink :to="'/runs/' + id">运行记录</RouterLink>
   </div>
 </template>
 

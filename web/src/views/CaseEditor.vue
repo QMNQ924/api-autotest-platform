@@ -4,13 +4,10 @@ import { ElButton, ElMessage } from 'element-plus'
 import { Close, Plus, VideoPlay } from '@element-plus/icons-vue'
 import { api, type Assertion, type CaseDetail, type Environment, type RunResult } from '../api/client'
 import PairEditor from '../components/PairEditor.vue'
+import { assertionLabels as labels } from '../components/runFormat'
 import { toRecord, toRows, type Pair } from '../components/pairs'
 
 const props = defineProps<{ caseId: string }>()
-const labels = {
-  status_code: '状态码等于', json_equals: 'JSONPath 等于',
-  json_contains: 'JSONPath 包含', duration_lt: '耗时小于 (ms)',
-}
 type Rule = { type: Assertion['type'], path: string, value: string }
 const item = ref<CaseDetail>()
 const headers = ref<Pair[]>([])

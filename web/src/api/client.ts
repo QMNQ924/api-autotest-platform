@@ -66,6 +66,28 @@ export interface RunResult {
   response_snapshot: { body: string, truncated: boolean } | null
 }
 
+export interface RunSummary {
+  id: number
+  project_id: number
+  environment_id: number | null
+  trigger: 'manual' | 'batch' | 'schedule' | 'ci'
+  started_at: string | null
+  total: number
+  passed: number
+  failed: number
+  pass_rate: number
+  duration_ms: number | null
+}
+
+export interface RunReport extends RunSummary {
+  avg_ms: number
+  p95_ms: number
+  failures: (RunResult & {
+    case_id: number | null
+    request_snapshot: { name?: string, method: string, path: string } | null
+  })[]
+}
+
 export interface ImportResult {
   created: number
   updated: number
@@ -96,6 +118,10 @@ export async function request<T>(path: string, method = 'GET', data?: unknown, t
 export const api = {
   health: () => request<{ status: string }>('/health'),
   projects: () => request<Project[]>('/projects'),
+  runs: (id: number) => request<RunSummary[]>(`/projects/${id}/runs`),
+  report: (id: number, runId: number) => request<RunReport>(`/projects/${id}/runs/${runId}`),
+  batch: (id: number, environment_id: number, concurrency: number) =>
+    request<RunReport>(`/projects/${id}/runs`, 'POST', { environment_id, concurrency }, 600000),
   endpoints: (id: number) => request<Endpoint[]>(`/projects/${id}/endpoints`),
   cases: (id: number) => request<TestCase[]>(`/projects/${id}/cases`),
   getCase: (id: number) => request<CaseDetail>(`/cases/${id}`),
