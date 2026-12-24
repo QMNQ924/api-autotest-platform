@@ -3,6 +3,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
+from app.api.cases import router as cases_router
 from app.api.endpoints import router as endpoints_router
 from app.api.resources import router
 from app.schemas.resources import Response
@@ -10,6 +11,7 @@ from app.schemas.resources import Response
 app = FastAPI(title="接口自动化测试平台")
 app.include_router(router, prefix="/api")
 app.include_router(endpoints_router, prefix="/api")
+app.include_router(cases_router, prefix="/api")
 
 
 @app.get("/api/health")
