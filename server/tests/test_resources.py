@@ -116,7 +116,11 @@ def test_no_orphan_environment(client):
     assert client.post(url, json=ENV).status_code == 404
 
 
-@pytest.mark.parametrize("invalid", [{"base_url": "file:///tmp"}, {"headers": {"": "x"}}])
+@pytest.mark.parametrize("invalid", [
+    {"base_url": "file:///tmp"},
+    {"headers": {"": "x"}},
+    {"headers": {"Accept": "json", "accept": "text"}},
+])
 def test_invalid_environment(client, project, invalid):
     result = client.post(f"{project}/environments", json={**ENV, **invalid})
     assert result.status_code == 422

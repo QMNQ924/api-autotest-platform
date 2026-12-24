@@ -52,6 +52,13 @@ class EnvironmentInput(BaseModel):
             raise ValueError("键名不能为空或含首尾空格")
         return mapping
 
+    @field_validator("headers")
+    @classmethod
+    def distinct_headers(cls, mapping: dict) -> dict:
+        if len({key.lower() for key in mapping}) != len(mapping):
+            raise ValueError("请求头名称重复")
+        return mapping
+
 
 class EnvironmentView(EnvironmentInput):
     model_config = ConfigDict(from_attributes=True)
