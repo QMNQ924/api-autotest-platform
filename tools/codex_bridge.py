@@ -24,6 +24,7 @@ Codex 群聊桥接脚本
 """
 import argparse
 import json
+import shutil
 import subprocess
 import sys
 import time
@@ -73,7 +74,8 @@ def execute_task(task_text, repo_dir):
         "测试是否通过、有没有需要 Tanaka 拍板的事。不要提问，直接执行并汇报。\n\n"
         f"任务：\n{task_text}"
     )
-    r = run(["codex", "exec", "--sandbox", "workspace-write", prompt],
+    codex_cmd = shutil.which("codex") or shutil.which("codex.cmd") or "codex"
+    r = run([codex_cmd, "exec", "--sandbox", "workspace-write", prompt],
             cwd=repo_dir, timeout=3600)
     out = (r.stdout or "").strip()
     err = (r.stderr or "").strip()
